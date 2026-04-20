@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Таисия AI — Генерация изображений в Telegram</title>
+<meta name="description" content="Создавай уникальные изображения по тексту, анализируй фото и задавай вопросы AI прямо в Telegram. 5 бесплатных генераций.">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #0a0a0f;
+    color: #fff;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Hero */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 40px 20px;
+    background: radial-gradient(ellipse at 50% 0%, rgba(139,92,246,0.25) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 80%, rgba(59,130,246,0.15) 0%, transparent 50%);
+    position: relative;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url("data:image/svg+xml,%3Csvg width='60' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='1' cy='1' r='1' fill='rgba(255,255,255,0.03)'/%3E%3C/svg%3E");
+    pointer-events: none;
+  }
+
+  .badge {
+    display: inline-block;
+    background: rgba(139,92,246,0.2);
+    border: 1px solid rgba(139,92,246,0.4);
+    color: #c4b5fd;
+    padding: 6px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 24px;
+    letter-spacing: 0.5px;
+  }
+
+  .hero h1 {
+    font-size: clamp(2.5rem, 7vw, 5rem);
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 20px;
+    background: linear-gradient(135deg, #fff 30%, #a78bfa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero p {
+    font-size: clamp(1rem, 2.5vw, 1.25rem);
+    color: #9ca3af;
+    max-width: 540px;
+    line-height: 1.6;
+    margin-bottom: 40px;
+  }
+
+  .cta-group {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: linear-gradient(135deg, #7c3aed, #2563eb);
+    color: #fff;
+    font-size: 1.05rem;
+    font-weight: 700;
+    padding: 16px 32px;
+    border-radius: 14px;
+    text-decoration: none;
+    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 4px 30px rgba(124,58,237,0.4);
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 40px rgba(124,58,237,0.55);
+  }
+
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: #d1d5db;
+    font-size: 1rem;
+    font-weight: 600;
+    padding: 16px 28px;
+    border-radius: 14px;
+    text-decoration: none;
+    transition: background 0.2s;
+  }
+  .btn-secondary:hover { background: rgba(255,255,255,0.1); }
+
+  .free-note {
+    margin-top: 16px;
+    font-size: 0.85rem;
+    color: #6b7280;
+  }
+  .free-note span { color: #a78bfa; font-weight: 600; }
+
+  /* Preview grid */
+  .preview {
+    padding: 80px 20px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  .section-label {
+    text-align: center;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #7c3aed;
+    margin-bottom: 12px;
+  }
+  .section-title {
+    text-align: center;
+    font-size: clamp(1.8rem, 4vw, 2.8rem);
+    font-weight: 800;
+    margin-bottom: 50px;
+  }
+
+  .examples-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+  }
+
+  .example-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px;
+    overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .example-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(139,92,246,0.3);
+  }
+
+  .example-img {
+    width: 100%;
+    aspect-ratio: 1;
+    background: linear-gradient(135deg, #1e1b4b, #312e81);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 4rem;
+  }
+
+  .example-prompt {
+    padding: 14px 16px;
+    font-size: 0.85rem;
+    color: #9ca3af;
+    line-height: 1.5;
+  }
+  .example-prompt strong {
+    display: block;
+    color: #e5e7eb;
+    font-size: 0.9rem;
+    margin-bottom: 4px;
+  }
+
+  /* Features */
+  .features {
+    padding: 80px 20px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+  }
+
+  .feature-card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 16px;
+    padding: 28px;
+    transition: border-color 0.2s;
+  }
+  .feature-card:hover { border-color: rgba(139,92,246,0.25); }
+
+  .feature-icon {
+    font-size: 2rem;
+    margin-bottom: 14px;
+  }
+  .feature-card h3 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .feature-card p {
+    font-size: 0.9rem;
+    color: #9ca3af;
+    line-height: 1.6;
+  }
+
+  /* Pricing */
+  .pricing {
+    padding: 80px 20px;
+    max-width: 700px;
+    margin: 0 auto;
+    text-align: center;
+  }
+
+  .price-card {
+    background: linear-gradient(135deg, rgba(124,58,237,0.15), rgba(37,99,235,0.1));
+    border: 1px solid rgba(139,92,246,0.3);
+    border-radius: 24px;
+    padding: 40px;
+    margin-top: 40px;
+  }
+
+  .price-tag {
+    font-size: 3rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, #a78bfa, #60a5fa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .price-tag span { font-size: 1.2rem; font-weight: 500; }
+
+  .price-period { color: #9ca3af; margin-bottom: 24px; }
+
+  .price-features {
+    list-style: none;
+    text-align: left;
+    margin-bottom: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .price-features li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.95rem;
+    color: #d1d5db;
+  }
+  .price-features li::before {
+    content: '✓';
+    color: #a78bfa;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .free-tier {
+    margin-top: 20px;
+    padding: 16px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 12px;
+    font-size: 0.9rem;
+    color: #9ca3af;
+  }
+  .free-tier strong { color: #fff; }
+
+  /* CTA bottom */
+  .cta-bottom {
+    padding: 100px 20px;
+    text-align: center;
+    background: radial-gradient(ellipse at 50% 100%, rgba(124,58,237,0.2) 0%, transparent 60%);
+  }
+  .cta-bottom h2 {
+    font-size: clamp(1.8rem, 4vw, 3rem);
+    font-weight: 800;
+    margin-bottom: 16px;
+  }
+  .cta-bottom p {
+    color: #9ca3af;
+    margin-bottom: 36px;
+    font-size: 1.05rem;
+  }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    padding: 30px 20px;
+    color: #4b5563;
+    font-size: 0.85rem;
+    border-top: 1px solid rgba(255,255,255,0.05);
+  }
+
+  /* Telegram icon */
+  .tg-icon {
+    width: 22px;
+    height: 22px;
+    fill: currentColor;
+  }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="badge">✨ AI • Grok • Telegram Bot</div>
+  <h1>Таисия AI</h1>
+  <p>Создавай уникальные изображения по описанию, анализируй фото и задавай вопросы нейросети — прямо в Telegram</p>
+  <div class="cta-group">
+    <a href="https://t.me/PhotobyTaisiyaBot" class="btn-primary">
+      <svg class="tg-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.894 8.221-1.97 9.28c-.145.658-.537.818-1.084.508l-3-2.21-1.447 1.394c-.16.16-.295.295-.605.295l.213-3.053 5.56-5.023c.242-.213-.054-.333-.373-.12L7.26 13.86l-2.955-.924c-.642-.203-.654-.642.135-.953l11.57-4.461c.537-.194 1.006.131.884.699z"/></svg>
+      Открыть бота
+    </a>
+  </div>
+  <p class="free-note"><span>5 генераций бесплатно</span> — без регистрации</p>
+</section>
+
+<!-- FEATURES -->
+<section class="features">
+  <div class="section-label">Возможности</div>
+  <h2 class="section-title">Всё что нужно — в одном боте</h2>
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon">🖊️</div>
+      <h3>Картинка по тексту</h3>
+      <p>Опиши что хочешь увидеть — бот создаст уникальное изображение за секунды с помощью Grok AI</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🖼️</div>
+      <h3>Анализ фото</h3>
+      <p>Отправь любое фото и получи подробное описание, анализ или ответы на вопросы о нём</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">💬</div>
+      <h3>Умный чат</h3>
+      <p>Задавай любые вопросы — нейросеть Grok 4 ответит развёрнуто и по делу</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">⚡</div>
+      <h3>Быстро и просто</h3>
+      <p>Никаких регистраций и сложных интерфейсов. Просто пиши в Telegram — всё остальное сделает бот</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🌟</div>
+      <h3>Оплата Stars</h3>
+      <p>Подписка через Telegram Stars — безопасно и удобно, без карт и личных данных</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🔒</div>
+      <h3>Приватно</h3>
+      <p>Твои запросы никуда не утекают. Работаем только через официальный API xAI</p>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="pricing">
+  <div class="section-label">Цены</div>
+  <h2 class="section-title">Просто и честно</h2>
+  <div class="price-card">
+    <div class="price-tag">100 <span>Stars</span></div>
+    <div class="price-period">в месяц</div>
+    <ul class="price-features">
+      <li>Безлимитная генерация изображений</li>
+      <li>Безлимитный анализ фото</li>
+      <li>Безлимитный AI-чат</li>
+      <li>Приоритетная обработка</li>
+      <li>Доступ к новым функциям первым</li>
+    </ul>
+    <a href="https://t.me/PhotobyTaisiyaBot" class="btn-primary" style="width:100%;justify-content:center;">
+      Попробовать бесплатно
+    </a>
+  </div>
+  <div class="free-tier">
+    <strong>Бесплатно:</strong> 5 генераций без подписки — чтобы убедиться что понравится
+  </div>
+</section>
+
+<!-- CTA BOTTOM -->
+<section class="cta-bottom">
+  <h2>Начни прямо сейчас</h2>
+  <p>Первые 5 генераций — бесплатно. Без карты, без регистрации.</p>
+  <a href="https://t.me/PhotobyTaisiyaBot" class="btn-primary" style="font-size:1.1rem;padding:18px 40px;">
+    <svg class="tg-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.894 8.221-1.97 9.28c-.145.658-.537.818-1.084.508l-3-2.21-1.447 1.394c-.16.16-.295.295-.605.295l.213-3.053 5.56-5.023c.242-.213-.054-.333-.373-.12L7.26 13.86l-2.955-.924c-.642-.203-.654-.642.135-.953l11.57-4.461c.537-.194 1.006.131.884.699z"/></svg>
+    Открыть @PhotobyTaisiyaBot
+  </a>
+</section>
+
+<footer>
+  © 2026 Таисия AI · <a href="https://t.me/PhotobyTaisiyaBot" style="color:#7c3aed;text-decoration:none;">@PhotobyTaisiyaBot</a>
+</footer>
+
+</body>
+</html>
